@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape Room: Misión Presencialidad</title>
+    <!-- Tailwind CSS para el diseño -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #fbbf24; 
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .card-system {
+            background: #1e293b;
+            border: 2px solid #d97706;
+            box-shadow: 0 0 20px rgba(217, 119, 6, 0.3);
+        }
+
+        .btn-choice {
+            background: #334155;
+            border: 1px solid #b45309;
+            transition: all 0.2s ease;
+            color: #fde68a;
+        }
+
+        .btn-choice:hover {
+            background: #d97706;
+            color: white;
+            transform: scale(1.02);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .progress-bar-bg {
+            background: #0f172a;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            background: #fbbf24;
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-8px); }
+        }
+
+        /* DISEÑO DE LEGIBILIDAD MÁXIMA PARA LA NORMA */
+        .norm-container {
+            background-color: #ffffff; /* Fondo blanco para contraste total */
+            border: 8px solid #22c55e; /* Borde verde grueso */
+            padding: 2rem;
+            border-radius: 1.5rem;
+            width: 90%;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .norm-text-focus {
+            color: #000000; /* Texto negro sobre blanco */
+            font-size: 2rem; /* Tamaño muy grande */
+            font-weight: 800;
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="game-window" class="w-full max-w-xl card-system p-6 md:p-10 rounded-2xl relative">
+        
+        <!-- PANTALLA 1: INICIO -->
+        <div id="screen-start" class="text-center">
+            <h1 class="text-3xl font-bold mb-4 tracking-tight uppercase">Operación: Salón Seguro</h1>
+            <p class="mb-6 p-4 bg-black/30 rounded-lg text-amber-100 italic border-l-4 border-amber-500 text-left">
+                "¡Atención equipo! Mañana regresamos al salón. Para poder entrar, debemos desbloquear los 5 candados de la convivencia. ¿Listos?"
+            </p>
+            <button onclick="startGame()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-4 px-10 rounded-full shadow-lg transition-transform active:scale-95 text-lg">
+                COMENZAR MISIÓN
+            </button>
+        </div>
+
+        <!-- PANTALLA 2: JUEGO -->
+        <div id="screen-game" class="hidden">
+            <div class="mb-6 text-center">
+                <div class="flex justify-between text-xs font-bold mb-2 uppercase tracking-widest text-amber-500">
+                    <span>Desbloqueando Candado: <span id="mission-counter">1</span>/5</span>
+                    <span id="percent-text">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div id="progress-fill"></div>
+                </div>
+            </div>
+
+            <div id="challenge-area">
+                <h2 id="mission-title" class="text-xl font-bold mb-3 text-white">Analizando situación...</h2>
+                <p id="mission-desc" class="text-amber-100/90 mb-6 text-base leading-relaxed"></p>
+
+                <div id="choices" class="grid gap-4"></div>
+            </div>
+        </div>
+
+        <!-- MODAL DE ÉXITO: OPTIMIZADO PARA LECTURA -->
+        <div id="modal-success" class="hidden absolute inset-0 bg-slate-900/95 flex flex-col items-center justify-center p-4 z-50 rounded-2xl">
+            <div class="text-5xl mb-4">🔓</div>
+            <h3 class="text-green-400 font-bold mb-4 uppercase text-sm tracking-widest">¡Código Correcto!</h3>
+            
+            <div class="norm-container">
+                <p class="text-gray-500 text-[10px] uppercase font-bold mb-2 text-center">NUEVA REGLA ESTABLECIDA:</p>
+                <p id="norm-display" class="norm-text-focus"></p>
+            </div>
+            
+            <button onclick="nextStep()" class="mt-8 bg-green-600 hover:bg-green-500 text-white py-4 px-12 rounded-full font-black text-lg shadow-xl hover:scale-105 transition-all">
+                ¡ENTENDIDO!
+            </button>
+        </div>
+
+        <!-- PANTALLA 3: FINAL -->
+        <div id="screen-end" class="hidden text-center">
+            <div class="text-6xl mb-4">🏫</div>
+            <h2 class="text-3xl font-bold text-white mb-4">¡MISIÓN CUMPLIDA!</h2>
+            <p class="text-amber-300 mb-8 text-lg font-medium">Hemos descifrado el reglamento del salón.</p>
+            
+            <button onclick="openInNewTab()" class="w-full bg-white text-slate-900 hover:bg-amber-100 py-5 px-6 rounded-2xl font-black shadow-2xl transition-all flex items-center justify-center gap-3 text-xl border-b-8 border-slate-300">
+                <span>📄</span> LEER REGLAMENTO COMPLETO
+            </button>
+            
+            <button onclick="location.reload()" class="mt-8 text-amber-500 hover:text-white underline text-sm">
+                Volver a jugar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const database = [
+            {
+                t: "El Caos de las Voces",
+                d: "En el salón todos hablan al mismo tiempo. ¿Qué hacemos para que el profesor nos escuche?",
+                opts: [
+                    { txt: "Hablar más fuerte que los demás", ok: false },
+                    { txt: "Levantamos la mano para participar", ok: true },
+                    { txt: "Silbar muy fuerte", ok: false }
+                ],
+                n: "LEVANTAMOS LA MANO PARA PARTICIPAR"
+            },
+            {
+                t: "El Espacio de Trabajo",
+                d: "La clase termina y hay papeles en el suelo. ¿Cómo dejamos el salón?",
+                opts: [
+                    { txt: "Dejarlo así para los demás", ok: false },
+                    { txt: "Esperar a que nos regañen", ok: false },
+                    { txt: "Mantenemos nuestro lugar limpio y ordenado", ok: true }
+                ],
+                n: "MANTENEMOS NUESTRO LUGAR LIMPIO Y ORDENADO"
+            },
+            {
+                t: "Cosas Ajenas",
+                d: "Necesitas un color que no tienes. ¿Qué haces?",
+                opts: [
+                    { txt: "Pedimos permiso antes de usar cosas ajenas", ok: true },
+                    { txt: "Tomarlo prestado a escondidas", ok: false },
+                    { txt: "Gritar que alguien me preste uno", ok: false }
+                ],
+                n: "PEDIMOS PERMISO ANTES DE USAR COSAS AJENAS"
+            },
+            {
+                t: "Amabilidad",
+                d: "Un compañero comete un error. ¿Cómo reaccionamos?",
+                opts: [
+                    { txt: "Tratamos a todos con amabilidad y respeto", ok: true },
+                    { txt: "Reírnos bajito", ok: false },
+                    { txt: "Ignorarlo para siempre", ok: false }
+                ],
+                n: "TRATAMOS A TODOS CON AMABILIDAD Y RESPETO"
+            },
+            {
+                t: "Puntualidad",
+                d: "Suena el timbre y la clase comienza. ¿Cómo debemos estar?",
+                opts: [
+                    { txt: "Corriendo por los pasillos", ok: false },
+                    { txt: "Llegamos puntualmente y preparados", ok: true },
+                    { txt: "Esperar afuera conversando", ok: false }
+                ],
+                n: "LLEGAMOS PUNTUALMENTE Y PREPARADOS"
+            }
+        ];
+
+        let index = 0;
+        const results = [];
+
+        function startGame() {
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            renderMission();
+        }
+
+        function renderMission() {
+            const m = database[index];
+            document.getElementById('mission-counter').innerText = index + 1;
+            document.getElementById('mission-title').innerText = m.t;
+            document.getElementById('mission-desc').innerText = m.d;
+            
+            const pct = Math.round((index / database.length) * 100);
+            document.getElementById('progress-fill').style.width = pct + "%";
+            document.getElementById('percent-text').innerText = pct + "%";
+
+            const btnContainer = document.getElementById('choices');
+            btnContainer.innerHTML = '';
+
+            m.opts.forEach(opt => {
+                const b = document.createElement('button');
+                b.className = "btn-choice p-5 rounded-2xl text-left text-base font-bold shadow-md";
+                b.innerText = opt.txt;
+                b.onclick = () => {
+                    if(opt.ok) {
+                        results.push(m.n);
+                        document.getElementById('norm-display').innerText = m.n;
+                        document.getElementById('modal-success').classList.remove('hidden');
+                    } else {
+                        const win = document.getElementById('game-window');
+                        win.classList.add('shake');
+                        setTimeout(() => win.classList.remove('shake'), 400);
+                    }
+                };
+                btnContainer.appendChild(b);
+            });
+        }
+
+        function nextStep() {
+            document.getElementById('modal-success').classList.add('hidden');
+            index++;
+            if(index < database.length) {
+                renderMission();
+            } else {
+                finish();
+            }
+        }
+
+        function finish() {
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-end').classList.remove('hidden');
+        }
+
+        function openInNewTab() {
+            const newWindow = window.open("", "_blank");
+            const normsHtml = results.map((n, i) => `
+                <div style="margin-bottom: 25px; padding: 25px; border: 4px solid #000; background: #fff; border-radius: 15px; box-shadow: 10px 10px 0px #eee;">
+                    <span style="font-size: 1.5rem; display: block; margin-bottom: 10px; color: #666;">REGLA #${i + 1}</span>
+                    <strong style="font-size: 2.5rem; color: #000; text-transform: uppercase; display: block; line-height: 1;">${n}</strong>
+                </div>
+            `).join("");
+
+            newWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Nuestro Reglamento Oficial</title>
+                    <style>
+                        body { font-family: 'Arial Black', sans-serif; padding: 50px; color: #000; background: #fff; max-width: 900px; margin: auto; }
+                        h1 { font-size: 4rem; text-align: center; border-bottom: 10px solid #000; margin-bottom: 40px; padding-bottom: 20px; }
+                        .footer { margin-top: 50px; text-align: center; font-size: 1.5rem; border-top: 2px solid #ddd; padding-top: 20px; }
+                        @media print { .no-print { display: none; } }
+                    </style>
+                </head>
+                <body>
+                    <h1>NUESTRO CÓDIGO</h1>
+                    <div>${normsHtml}</div>
+                    <div class="footer">¡LISTOS PARA REGRESAR AL SALÓN!</div>
+                    <div style="text-align: center; margin-top: 50px;" class="no-print">
+                        <button onclick="window.print()" style="padding: 20px 40px; background: #000; color: #fff; border: none; font-size: 1.5rem; cursor: pointer; font-weight: bold; border-radius: 10px;">IMPRIMIR PARA EL SALÓN</button>
+                    </div>
+                </body>
+                </html>
+            `);
+            newWindow.document.close();
+        }
+    </script>
+</body>
+</html>
